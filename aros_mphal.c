@@ -2,8 +2,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
-#include <sys/time.h>
 
 #include "py/mphal.h"
 #include "py/runtime.h"
@@ -22,39 +20,27 @@ void mp_hal_enable(uint32_t i) {
 // Time and delay
 
 void mp_hal_delay_ms(mp_uint_t ms) {
-    uint64_t end_time;
-
-    end_time = rpi_systime() + ms * 1000;
-    while(rpi_systime() < end_time) {
-        mp_handle_pending(false);
-    }
-
-    return;
+    aros_delay_us(ms * 1000);
 }
 
 void mp_hal_delay_us(mp_uint_t us) {
-    uint64_t end_time;
-
-    end_time = rpi_systime() + us;
-    while(rpi_systime() < end_time);
-
-    return;
+    aros_delay_us(us);
 }
 
 mp_uint_t mp_hal_get_cpu_freq(void) {
-    return rpi_freq_cpu();
+    return rpi_freq_core();
 }
 
 mp_uint_t mp_hal_ticks_cpu(void) {
-    return rpi_systime();
+    return aros_ticks_us();
 }
 
 mp_uint_t mp_hal_ticks_us(void) {
-    return rpi_systime();
+    return aros_ticks_us();
 }
 
 mp_uint_t mp_hal_ticks_ms(void) {
-    return rpi_systime() / 1000;
+    return aros_ticks_us() / 1000;
 }
 
 void mp_hal_get_random(size_t n, uint8_t *buf) {

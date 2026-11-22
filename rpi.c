@@ -4,7 +4,10 @@
 #include <string.h>
 #include <limits.h>
 
+#include <devices/timer.h>
+
 #include <proto/exec.h>
+#include <proto/timer.h>
 #include <proto/kernel.h>
 #include <proto/mbox.h>
 
@@ -20,62 +23,58 @@
     (((peri) == BCM2712_PERIIOBASE) ? VCMB_OFFSET_BCM2712 : VCMB_OFFSET)))
 
 uint32_t periiobase;
-static uint32_t freq_cpu  = 700000000;
 static uint32_t freq_core = 250000000;
 
+struct Device *TimerBase = NULL;
+struct timerequest GlobalTimeReq;
+
+// Disable interrupts
 void aros_disable(void) {
     Disable();
 }
 
+// Enable interrupts
 void aros_enable(void) {
     Enable();
 }
 
 // System Timers
 
-systimer_t *systimer;
-
-volatile uint64_t rpi_systime(void) {
-    uint64_t t;
-    uint32_t chi;
-    uint32_t clo;
-
-    chi = systimer->CHI;
-    clo = systimer->CLO;
-    if (chi != systimer->CHI) {
-        chi = systimer->CHI;
-        clo = systimer->CLO;
-    }
-    t = chi;
-    t = t << 32;
-    t += clo;
-    return t;
+uint64_t aros_ticks_us(void)
+{
+    struct EClockVal val;
+    ReadEClock(&val);
+    return ((uint64_t)val.ev_hi << 32) | (uint64_t)val.ev_lo;
 }
 
-volatile uint64_t rpi_elapsed_from(uint64_t t) {
-    uint64_t now;
-    uint32_t chi;
-    uint32_t clo;
+void aros_delay_us(uint64_t us)
+{
+    struct timerequest req;
+    struct MsgPort port;
 
-    now = rpi_systime();
-    if (now > t) {
-        return now - t;
-    } else {
-        return ULLONG_MAX - t + now;
-    }
+    memset(&port, 0, sizeof(struct MsgPort));
+    port.mp_Node.ln_Type = NT_MSGPORT;
+    port.mp_SigBit = SIGB_SINGLE;
+    port.mp_Flags = PA_SIGNAL;
+    port.mp_SigTask = FindTask(NULL);
+    NEWLIST(&port.mp_MsgList);
 
-    chi = systimer->CHI;
-    clo = systimer->CLO;
-    if (chi != systimer->CHI) {
-        chi = systimer->CHI;
-        clo = systimer->CLO;
-    }
-    t = chi;
-    t = t << 32;
-    t += clo;
-    return t;
+    req.tr_node.io_Message.mn_Node.ln_Type = 0;
+    req.tr_node.io_Message.mn_ReplyPort = &port;
+    req.tr_node.io_Device = GlobalTimeReq.tr_node.io_Device;
+    req.tr_node.io_Unit = GlobalTimeReq.tr_node.io_Unit;
+    req.tr_node.io_Command = TR_ADDREQUEST;
+    req.tr_time.tv_secs = us / 1000000ULL;
+    req.tr_time.tv_micro = us % 1000000;
+
+    DoIO((struct IORequest *)&req);
 }
 
+void aros_delay_ms(uint32_t delay) {
+    aros_delay_us(1000*delay);
+}
+
+// Clock
 
 static UQUAD vcQueryCoreClock(void)
 {
@@ -109,24 +108,36 @@ static UQUAD vcQueryCoreClock(void)
     return rate;
 }
 
-// Clock speed
-
+// Core clock speed
 uint32_t rpi_freq_core() {
     return freq_core;
 }
 
-uint32_t rpi_freq_cpu() {
-    return freq_core;
-}
-
-void rpi_init() {
+int rpi_init() {
     APTR KernelBase = OpenResource((const unsigned char *)"kernel.resource");
     periiobase = (uint32_t)(KernelBase ? (IPTR)KrnGetSystemAttr(KATTR_PeripheralBase) : 0);
-    printf("periiobase = %X\n", periiobase);
+    if (periiobase == 0)
+        goto fail;
+
     freq_core = vcQueryCoreClock();
-    printf("core clock = %u\n", freq_core);
-    systimer = (systimer_t *) SYSTIMER;
+    if (freq_core == 0)
+        goto fail;
+
+    if (OpenDevice("timer.device", UNIT_MICROHZ, &GlobalTimeReq.tr_node, 0) != 0)
+		goto fail;
+
+    TimerBase = (struct Library *)GlobalTimeReq.tr_node.io_Device;
+
+    return 1;
+fail:
+    return 0;
 }
 
 void rpi_deinit() {
+    if (GlobalTimeReq.tr_node.io_Device)
+	{
+		CloseDevice(&GlobalTimeReq.tr_node);
+		GlobalTimeReq.tr_node.io_Device = NULL;
+		TimerBase = NULL;
+	}
 }

@@ -210,101 +210,107 @@ MP_NOINLINE int main_(int argc, char **argv) {
     #endif
 
     mp_init();
-    rpi_init();
 
-    #if MICROPY_VFS_POSIX
-    {
-        // Mount the host FS at the root of our internal VFS
-        mp_obj_t args[2] = {
-            MP_OBJ_TYPE_GET_SLOT(&mp_type_vfs_posix, make_new)(&mp_type_vfs_posix, 0, 0, NULL),
-            MP_OBJ_NEW_QSTR(MP_QSTR__slash_),
-        };
-        mp_vfs_mount(2, args, (mp_map_t *)&mp_const_empty_map);
+    int ret;
+    if (rpi_init()) {
 
-        // Make sure the root that was just mounted is the current VFS (it's always at
-        // the end of the linked list).  Can't use chdir('/') because that will change
-        // the current path within the VfsPosix object.
-        MP_STATE_VM(vfs_cur) = MP_STATE_VM(vfs_mount_table);
-        while (MP_STATE_VM(vfs_cur)->next != NULL) {
-            MP_STATE_VM(vfs_cur) = MP_STATE_VM(vfs_cur)->next;
-        }
-    }
-    #endif
+        #if MICROPY_VFS_POSIX
+        {
+            // Mount the host FS at the root of our internal VFS
+            mp_obj_t args[2] = {
+                MP_OBJ_TYPE_GET_SLOT(&mp_type_vfs_posix, make_new)(&mp_type_vfs_posix, 0, 0, NULL),
+                MP_OBJ_NEW_QSTR(MP_QSTR__slash_),
+            };
+            mp_vfs_mount(2, args, (mp_map_t *)&mp_const_empty_map);
 
-    {
-        // sys.path starts as [""]
-        mp_sys_path = mp_obj_new_list(0, NULL);
-        mp_obj_list_append(mp_sys_path, MP_OBJ_NEW_QSTR(MP_QSTR_));
-
-        // Add colon-separated entries from MICROPYPATH.
-        char *path = getenv("MICROPYPATH");
-        if (path == NULL) {
-            path = MICROPY_PY_SYS_PATH_DEFAULT;
-        }
-        if (*path == PATHLIST_SEP_CHAR) {
-            // First entry is empty. We've already added an empty entry to sys.path, so skip it.
-            ++path;
-        }
-        // GCC targeting RISC-V 64 reports a warning about `path_remaining` being clobbered by
-        // either setjmp or vfork if that variable it is allocated on the stack.  This may
-        // probably be a compiler error as it occurs on a few recent GCC releases (up to 14.1.0)
-        // but LLVM doesn't report any warnings.
-        static bool path_remaining;
-        path_remaining = *path;
-        while (path_remaining) {
-            char *path_entry_end = strchr(path, PATHLIST_SEP_CHAR);
-            if (path_entry_end == NULL) {
-                path_entry_end = path + strlen(path);
-                path_remaining = false;
+            // Make sure the root that was just mounted is the current VFS (it's always at
+            // the end of the linked list).  Can't use chdir('/') because that will change
+            // the current path within the VfsPosix object.
+            MP_STATE_VM(vfs_cur) = MP_STATE_VM(vfs_mount_table);
+            while (MP_STATE_VM(vfs_cur)->next != NULL) {
+                MP_STATE_VM(vfs_cur) = MP_STATE_VM(vfs_cur)->next;
             }
-            mp_obj_list_append(mp_sys_path, mp_obj_new_str_via_qstr(path, path_entry_end - path));
-            path = path_entry_end + 1;
         }
-    }
+        #endif
 
-    const int NOTHING_EXECUTED = -2;
-    int ret = NOTHING_EXECUTED;
-    bool inspect = false;
-    for (int a = 1; a < argc; a++) {
-        if (argv[a][0] == '-') {
-            if (strcmp(argv[a], "-i") == 0) {
-                inspect = true;
-            } else if (strcmp(argv[a], "-c") == 0) {
-                if (a + 1 >= argc) {
-                    return invalid_args();
+        {
+            // sys.path starts as [""]
+            mp_sys_path = mp_obj_new_list(0, NULL);
+            mp_obj_list_append(mp_sys_path, MP_OBJ_NEW_QSTR(MP_QSTR_));
+
+            // Add colon-separated entries from MICROPYPATH.
+            char *path = getenv("MICROPYPATH");
+            if (path == NULL) {
+                path = MICROPY_PY_SYS_PATH_DEFAULT;
+            }
+            if (*path == PATHLIST_SEP_CHAR) {
+                // First entry is empty. We've already added an empty entry to sys.path, so skip it.
+                ++path;
+            }
+            // GCC targeting RISC-V 64 reports a warning about `path_remaining` being clobbered by
+            // either setjmp or vfork if that variable it is allocated on the stack.  This may
+            // probably be a compiler error as it occurs on a few recent GCC releases (up to 14.1.0)
+            // but LLVM doesn't report any warnings.
+            static bool path_remaining;
+            path_remaining = *path;
+            while (path_remaining) {
+                char *path_entry_end = strchr(path, PATHLIST_SEP_CHAR);
+                if (path_entry_end == NULL) {
+                    path_entry_end = path + strlen(path);
+                    path_remaining = false;
                 }
-                ret = do_str(argv[a + 1]);
-                break;
+                mp_obj_list_append(mp_sys_path, mp_obj_new_str_via_qstr(path, path_entry_end - path));
+                path = path_entry_end + 1;
             }
-        } else {
-            char *basedir = realpath(argv[a], NULL);
-            if (basedir == NULL) {
-                mp_printf(&mp_stderr_print, "%s: can't open file '%s': [Errno %d] %s\n", argv[0], argv[a], errno, strerror(errno));
-                // CPython exits with 2 in such case
-                ret = 2;
+        }
+
+        const int NOTHING_EXECUTED = -2;
+        ret = NOTHING_EXECUTED;
+        bool inspect = false;
+        for (int a = 1; a < argc; a++) {
+            if (argv[a][0] == '-') {
+                if (strcmp(argv[a], "-i") == 0) {
+                    inspect = true;
+                } else if (strcmp(argv[a], "-c") == 0) {
+                    if (a + 1 >= argc) {
+                        return invalid_args();
+                    }
+                    ret = do_str(argv[a + 1]);
+                    break;
+                }
+            } else {
+                char *basedir = realpath(argv[a], NULL);
+                if (basedir == NULL) {
+                    mp_printf(&mp_stderr_print, "%s: can't open file '%s': [Errno %d] %s\n", argv[0], argv[a], errno, strerror(errno));
+                    // CPython exits with 2 in such case
+                    ret = 2;
+                    break;
+                }
+
+                // Set base dir of the script as first entry in sys.path.
+                char *p = strrchr(basedir, '/');
+                mp_obj_list_store(mp_sys_path, MP_OBJ_NEW_SMALL_INT(0), mp_obj_new_str_via_qstr(basedir, p - basedir));
+                free(basedir);
+
+                ret = do_file(argv[a]);
                 break;
-            }
+             }
+        }
 
-            // Set base dir of the script as first entry in sys.path.
-            char *p = strrchr(basedir, '/');
-            mp_obj_list_store(mp_sys_path, MP_OBJ_NEW_SMALL_INT(0), mp_obj_new_str_via_qstr(basedir, p - basedir));
-            free(basedir);
+        if (ret == NOTHING_EXECUTED || inspect) {
+            ret = pyexec_friendly_repl();
+        }
 
-            ret = do_file(argv[a]);
-            break;
-         }
+        #if MICROPY_PY_SYS_ATEXIT
+        // Beware, the sys.settrace callback should be disabled before running sys.atexit.
+        if (mp_obj_is_callable(MP_STATE_VM(sys_exitfunc))) {
+            mp_call_function_0(MP_STATE_VM(sys_exitfunc));
+        }
+        #endif
+    } else {
+        ret = 1;
+        printf("initialization failed!\n");
     }
-
-    if (ret == NOTHING_EXECUTED || inspect) {
-        ret = pyexec_friendly_repl();
-    }
-
-    #if MICROPY_PY_SYS_ATEXIT
-    // Beware, the sys.settrace callback should be disabled before running sys.atexit.
-    if (mp_obj_is_callable(MP_STATE_VM(sys_exitfunc))) {
-        mp_call_function_0(MP_STATE_VM(sys_exitfunc));
-    }
-    #endif
 
     rpi_deinit();
     mp_deinit();
