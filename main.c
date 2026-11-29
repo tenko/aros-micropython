@@ -298,7 +298,19 @@ MP_NOINLINE int main_(int argc, char **argv) {
         }
 
         if (ret == NOTHING_EXECUTED || inspect) {
-            ret = pyexec_friendly_repl();
+            aros_mode_raw(1);
+            for (;;) {
+                if (pyexec_mode_kind == PYEXEC_MODE_RAW_REPL) {
+                    if ((ret = pyexec_raw_repl()) != 0) {
+                        break;
+                    }
+                } else {
+                    if ((ret = pyexec_friendly_repl()) != 0) {
+                        break;
+                    }
+                }
+            }
+            aros_mode_raw(0);
         }
 
         #if MICROPY_PY_SYS_ATEXIT

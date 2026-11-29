@@ -3,7 +3,16 @@
 #include "bcm283x_gpio.h"
 #include "modmachine.h"
 
-static inline void mp_hal_set_interrupt_char(char c) {}
+#ifndef CHAR_CTRL_C
+#define CHAR_CTRL_C (3)
+#endif
+
+void mp_hal_set_interrupt_char(int c);
+
+// The port provides `mp_hal_stdio_mode_raw()` and `mp_hal_stdio_mode_orig()`.
+#define MICROPY_HAL_HAS_STDIO_MODE_SWITCH (1)
+void mp_hal_stdio_mode_raw(void);
+void mp_hal_stdio_mode_orig(void);
 
 uint32_t mp_hal_disable(void);
 void mp_hal_enable(uint32_t i);

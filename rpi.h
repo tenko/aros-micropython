@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 int rpi_init();
+void aros_mode_raw(int mode);
 uint32_t rpi_freq_core();
 void aros_disable(void);
 void aros_enable(void);

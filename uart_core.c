@@ -1,4 +1,6 @@
 #include <unistd.h>
+#include "py/runtime.h"
+#include "py/mphal.h"
 #include "py/mpconfig.h"
 
 /*
@@ -9,7 +11,9 @@
 int mp_hal_stdin_rx_chr(void) {
     unsigned char c = 0;
     int r = read(STDIN_FILENO, &c, 1);
-    (void)r;
+    if ((r == 0) || (c == CHAR_CTRL_C)) {
+        mp_sched_keyboard_interrupt();
+    }
     return c;
 }
 

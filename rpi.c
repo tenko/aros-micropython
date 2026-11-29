@@ -6,6 +6,7 @@
 
 #include <devices/timer.h>
 
+#include <proto/dos.h>
 #include <proto/exec.h>
 #include <proto/timer.h>
 #include <proto/kernel.h>
@@ -27,6 +28,15 @@ static uint32_t freq_core = 250000000;
 
 struct Device *TimerBase = NULL;
 struct timerequest GlobalTimeReq;
+
+// Console input mode
+void aros_mode_raw(int mode) {
+    if (mode == 0) {
+        SetMode(Input(), 0);
+    } else {
+        SetMode(Input(), 1);
+    }
+}
 
 // Disable interrupts
 void aros_disable(void) {
@@ -116,7 +126,7 @@ uint32_t rpi_freq_core() {
 int rpi_init() {
     APTR KernelBase = OpenResource((const unsigned char *)"kernel.resource");
     periiobase = (uint32_t)(KernelBase ? (IPTR)KrnGetSystemAttr(KATTR_PeripheralBase) : 0);
-    if (periiobase == 0)
+    if ((periiobase == 0) || (periiobase == BCM2712_PERIIOBASE)) // RPi5 not supported
         goto fail;
 
     freq_core = vcQueryCoreClock();

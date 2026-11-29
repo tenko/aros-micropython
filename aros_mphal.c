@@ -8,6 +8,22 @@
 
 #include "rpi.h"
 
+// CLI
+static int mp_interrupt_char = -1;
+
+void mp_hal_set_interrupt_char(int c) {
+    mp_interrupt_char = c;
+}
+
+void mp_hal_stdio_mode_raw(void) {
+    aros_mode_raw(1);
+}
+
+void mp_hal_stdio_mode_orig(void) {
+    aros_mode_raw(0);
+}
+
+// Interrupts
 uint32_t mp_hal_disable(void) {
     aros_disable();
     return 0;

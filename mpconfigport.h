@@ -178,6 +178,7 @@ char *realpath(const char *path, char *resolved_path);
 int setenv(const char *, const char *, int);
 int unsetenv(const char *);
 
+#define MICROPY_KBD_EXCEPTION   (1)
 #define MICROPY_MIN_USE_STDOUT  (1)
 #define MICROPY_HEAP_SIZE       (1000*1024) // heap size  kilobytes
 #define UNIX_STACK_MULTIPLIER   (sizeof(void *) / 4)
