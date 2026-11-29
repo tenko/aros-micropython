@@ -9,10 +9,19 @@
 #include "rpi.h"
 
 // CLI
-static int mp_interrupt_char = -1;
+extern int mp_interrupt_char;
+int mp_hal_get_interrupt_char(void) {
+    return mp_interrupt_char;
+}
 
-void mp_hal_set_interrupt_char(int c) {
-    mp_interrupt_char = c;
+void mp_aros_hook(void) {
+    if (aros_ctrl_c() == 1) {
+        if (MP_STATE_MAIN_THREAD(mp_pending_exception) == MP_OBJ_FROM_PTR(&MP_STATE_VM(mp_kbd_exception))) {
+            // this is the second time we are called, so die straight away
+            exit(1);
+        }
+        mp_sched_keyboard_interrupt();
+    }
 }
 
 void mp_hal_stdio_mode_raw(void) {

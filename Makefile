@@ -67,6 +67,7 @@ SHARED_SRC_C += $(addprefix shared/,\
 	runtime/gchelper_generic.c \
 	runtime/stdout_helpers.c \
 	runtime/sys_stdio_mphal.c \
+	runtime/interrupt_char.c \
 	$(SHARED_SRC_C_EXTRA) \
 	)
 

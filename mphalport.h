@@ -1,5 +1,5 @@
 #include "py/objint.h"
-#include "rpi.h"
+#include "shared/runtime/interrupt_char.h"
 #include "bcm283x_gpio.h"
 #include "modmachine.h"
 
@@ -7,7 +7,7 @@
 #define CHAR_CTRL_C (3)
 #endif
 
-void mp_hal_set_interrupt_char(int c);
+int mp_hal_get_interrupt_char(void);
 
 // The port provides `mp_hal_stdio_mode_raw()` and `mp_hal_stdio_mode_orig()`.
 #define MICROPY_HAL_HAS_STDIO_MODE_SWITCH (1)

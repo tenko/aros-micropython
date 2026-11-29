@@ -179,6 +179,22 @@ int setenv(const char *, const char *, int);
 int unsetenv(const char *);
 
 #define MICROPY_KBD_EXCEPTION   (1)
+
+#define MICROPY_INTERNAL_EVENT_HOOK \
+    do { \
+        extern void mp_aros_hook(void); \
+        mp_aros_hook(); \
+    } while (0)
+
+#define MICROPY_VM_HOOK_COUNT (10)
+#define MICROPY_VM_HOOK_INIT static uint vm_hook_divisor = MICROPY_VM_HOOK_COUNT;
+#define MICROPY_VM_HOOK_POLL if (--vm_hook_divisor == 0) { \
+        vm_hook_divisor = MICROPY_VM_HOOK_COUNT; \
+        MICROPY_INTERNAL_EVENT_HOOK; \
+}
+#define MICROPY_VM_HOOK_LOOP MICROPY_VM_HOOK_POLL
+#define MICROPY_VM_HOOK_RETURN MICROPY_VM_HOOK_POLL
+
 #define MICROPY_MIN_USE_STDOUT  (1)
 #define MICROPY_HEAP_SIZE       (1000*1024) // heap size  kilobytes
 #define UNIX_STACK_MULTIPLIER   (sizeof(void *) / 4)

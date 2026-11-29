@@ -38,6 +38,14 @@ void aros_mode_raw(int mode) {
     }
 }
 
+// Ctrl + C signal
+int aros_ctrl_c(void) {
+    if (CheckSignal(SIGBREAKF_CTRL_C)) {
+        return 1;
+    }
+    return 0;
+}
+
 // Disable interrupts
 void aros_disable(void) {
     Disable();
