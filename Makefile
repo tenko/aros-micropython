@@ -28,7 +28,7 @@ CFLAGS += -fno-pic -fno-pie -mcmodel=large -D__AROS__ -D__linux__ $(CFLAGS_EXTRA
 
 LD = $(CC)
 LDFLAGS_EXTRA = --target=aarch64-aros --sysroot=$(SDK) -z muldefs
-LDFLAGS_ARCH = -Wl,-Map=$@.map
+LDFLAGS_ARCH = -Wl,-s -Wl,-Map=$@.map
 LDFLAGS += $(LDFLAGS_MOD) $(LDFLAGS_ARCH) -lm $(LDFLAGS_EXTRA)
 
 CSUPEROPT = -Os # save some code space
