@@ -44,3 +44,34 @@ while True:
   time.sleep_ms(500)
   pin.toggle()
 ```
+
+### UART Example:
+
+UART has no clock signal, so the parameters needs to be matched.
+The RPi UART can only change the baudrate.
+
+Other parameters:
+ - Databits : 8
+ - Parity : None
+ - Stop bits: 1
+ - Flow control : None
+
+TX pin is on pin 14 and RX pin is on pin 15.
+
+When connecting to other device the TX/RX pair must be crossed.
+
+```
+# Example uart echo server
+# Stop loop with Ctrl+C on the keyboard
+import time
+from machine import UART
+
+uart = UART(0, baudrate = 9600)
+
+while True:
+  if uart.any():
+    ch = uart.read(1)
+    print(chr(ch[0]), end = "")
+    uart.write(ch)
+  time.sleep_ms(10)
+```
