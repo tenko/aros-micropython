@@ -6,7 +6,7 @@ This is based on the standalone port to Rasberry Pi here : [micropython-raspberr
 Warning : This is a work in progress and only partly tested (GPIO, UART confirmed working).
 
 ## How to build
-```
+```shell
 wget https://github.com/micropython/micropython/archive/refs/tags/v1.29.0.tar.gz
 tar -xaf v1.29.0.tar.gz
 git clone https://github.com/tenko/aros-micropython.git
@@ -34,7 +34,7 @@ used with a standard bread board and the pins are clearly marked.
 
 ### GPIO Example:
 
-```
+```python
 # Example blinking LED on pin 21
 # Stop loop with Ctrl+C on the keyboard
 import time
@@ -60,7 +60,7 @@ TX pin is on pin 14 and RX pin is on pin 15.
 
 When connecting to other device the TX/RX pair must be crossed.
 
-```
+```python
 # Example uart echo server
 # Stop loop with Ctrl+C on the keyboard
 import time
