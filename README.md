@@ -35,7 +35,7 @@ used with a standard bread board and the pins are clearly marked.
 ### GPIO Example:
 
 ```python
-# Example blinking LED on pin 21
+# Example blinking LED on GPIO21 (pin 40)
 # Stop loop with Ctrl+C on the keyboard
 import time
 from machine import Pin
@@ -56,7 +56,7 @@ Other parameters:
  - Stop bits: 1
  - Flow control : None
 
-TX pin is on pin 14 and RX pin is on pin 15.
+TX pin is on GPIO14 (pin 8) and RX pin is on GPIO15 (pin 10).
 
 When connecting to other device the TX/RX pair must be crossed.
 
@@ -74,4 +74,111 @@ while True:
     print(chr(ch[0]), end = "")
     uart.write(ch)
   time.sleep_ms(10)
+```
+
+### I2C Example:
+
+The I2C bus is half-duplex serial type bus which can interface a lot of interresting
+devices like sensors and memory chips.
+
+The I2C1 support on the RPi has to be enable in the "boot.txt" by adding the
+following text:
+
+```
+# Enable I2C
+dtparam=i2c_arm=on
+```
+
+I2C1 device SDA signal is on GPIO2 (pin 3) and SCL signal is on GPIO3 (pin 5).
+Additional I2C devices can be defined in the "boot.txt" file if needed.
+
+Pull-up resistors are automatic activated on the pins when the I2C port is enables.
+
+```python
+# I2C example with Sparkfun LIS331 sensor
+from machine import I2C, Pin
+import struct
+import time
+
+ADDR        = const(0x19)
+WHO_AM_I    = const(0x0F)
+CTRL_REG1   = const(0x20)
+OUT_X_L     = const(0x28)
+
+i2c = I2C(1, freq = 400_000)
+
+chip = i2c.readfrom_mem(ADDR, WHO_AM_I, 1)
+print("chip = ", chip)
+
+i2c.writeto_mem(ADDR, CTRL_REG1, bytes([0x27]))
+time.sleep_ms(50)
+
+while True:
+    data = i2c.readfrom_mem(0x19, 0x80 | OUT_X_L, 6)
+    x, y, z = struct.unpack("<hhh", data)
+    print("x,y,z:", x >> 4, y >> 4, z >> 4)
+    time.sleep_ms(100)
+```
+
+### SPI Example:
+
+The SPI bus is full-duplex serial type bus which use more pins the I2C, but
+is much faster.
+
+The SPI0 support on the RPi has to be enable in the "boot.txt" by adding the
+following text:
+
+```
+# Enable SPI
+dtparam=spi=on
+```
+
+SPI0 device SCLK signal is on GPI11 (pin 23), MOSI signal is on GPI10 (pin 19)
+and MISO signal is on GPI9 (pin 21).
+
+In addition a CS signal is needed from a normal GPIO pin for chip select
+function.
+
+Additional SPI devices can be defined in the "boot.txt" file if needed.
+
+```python
+# SPI example with Sparkfun LIS331 sensor
+# GPIO21 is used as CS pin.
+import struct
+import time
+from machine import Pin, SPI
+
+REG_WHO_AM_I    = const(0x0F)
+REG_CTRL_REG1   = const(0x20)
+REG_OUT_X_L     = const(0x28)
+
+spi = SPI(0, baudrate = 1_000_000, polarity = 1, phase = 1)
+cs = Pin(21, Pin.OUT, value = 1)
+
+def read_reg(reg, nbytes = 1):
+    cmd = 0x80 | (0x40 if nbytes > 1 else 0x00) | (reg & 0x3F)
+    cs.value(0)
+    spi.write(bytes([cmd]))
+    data = spi.read(nbytes)
+    cs.value(1)
+    return data                                                                         
+
+def write_reg(reg, val):
+    cmd = reg & 0x3F
+    cs.value(0)
+    spi.write(bytes([cmd, val & 0xFF]))
+    cs.value(1)
+
+chip = read_reg(REG_WHO_AM_I, 1)[0]
+print("chip = ", chip)
+
+
+write_reg(REG_CTRL_REG1, 0x27)
+time.sleep_ms(20)
+
+while True:
+    raw = read_reg(REG_OUT_X_L, 6)
+    x, y, z = struct.unpack("<hhh", raw)
+    print("z, y, z:", x >> 4, y >> 4, z >> 4)
+    time.sleep_ms(200)
 ```

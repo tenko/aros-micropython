@@ -204,7 +204,7 @@ static mp_obj_t machine_spi_read(size_t n_args, const mp_obj_t *args) {
             mp_raise_OSError(-ret);
         }
     }
-    return mp_obj_new_str_from_vstr(&vstr);
+    return mp_obj_new_bytes_from_vstr(&vstr);
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(machine_spi_read_obj, 1, 2, machine_spi_read);
 
