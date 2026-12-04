@@ -183,14 +183,14 @@ while True:
 
 ## Status
 
-Currently the port is woriking fine for the examples above and is usable
+Currently the port is working fine for the examples above and is usable
 for my use. Only Pi400 has been tested yet. Probably Pi4 and Pi3 devices
 should work without problems.
 
 ## TODO
 
  * Onewire not supported yet as RPi does not have proper open drain on GPIO.
- * Open with icon not handled. Probably implentation can be copied from lua port.
+ * Open with icon not handled. Probably implementation can be copied from lua port.
  * Direct use of peripherals probably should be use the AROS api where available.
  * RPi5 not supported.
  * Threading not enabled.
