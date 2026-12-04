@@ -3,8 +3,6 @@
 [Micropython](https://github.com/micropython/micropython) port to AROS with support for Rasberry Pi hardware peripherals (GPIO, UART, I2C, SPI, PWM).
 This is based on the standalone port to Rasberry Pi here : [micropython-raspberrypi](https://github.com/boochow/micropython-raspberrypi/)
 
-Warning : This is a work in progress and only partly tested (GPIO, UART confirmed working).
-
 ## How to build
 ```shell
 wget https://github.com/micropython/micropython/archive/refs/tags/v1.29.0.tar.gz
@@ -17,7 +15,8 @@ make
 The build was performed with help of [aros-compiler-docker](https://github.com/BlitterStudio/aros-compiler-docker)
 
 This is tested on Pi400 and Rasberry Pi4 and older version should work.
-The Pi5 is not supported as it has a completely different architecture which is currently not well documented.
+The Pi5 is not supported as it has a completely different architecture
+which is currently not well documented.
 
 ## How to use
 
@@ -172,7 +171,6 @@ def write_reg(reg, val):
 chip = read_reg(REG_WHO_AM_I, 1)[0]
 print("chip = ", chip)
 
-
 write_reg(REG_CTRL_REG1, 0x27)
 time.sleep_ms(20)
 
@@ -182,3 +180,19 @@ while True:
     print("z, y, z:", x >> 4, y >> 4, z >> 4)
     time.sleep_ms(200)
 ```
+
+## Status
+
+Currently the port is woriking fine for the examples above and is usable
+for my use. Only Pi400 has been tested yet. Probably Pi4 and Pi3 devices
+should work without problems.
+
+## TODO
+
+ * Onewire not supported yet as RPi does not have proper open drain on GPIO.
+ * Open with icon not handled. Probably implentation can be copied from lua port.
+ * Direct use of peripherals probably should be use the AROS api where available.
+ * RPi5 not supported.
+ * Threading not enabled.
+ * Soft timer device is missing. Can probably be copied from the SDL3 port with separate running thread.
+ * Networking not enabled (socket module needed)
